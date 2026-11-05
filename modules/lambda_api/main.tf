@@ -269,7 +269,8 @@ resource "aws_apigatewayv2_api" "http" {
     allow_headers     = ["*"]
     allow_methods     = ["*"]
     allow_origins     = [for origin in split(",", var.backend_cors_origins) : trimspace(origin) if trimspace(origin) != ""]
-    max_age           = 300
+    # Browsers cap this at two hours. Every API call carries a token, so without it each one waits on a preflight.
+    max_age = 7200
   }
 
   tags = merge(local.common_tags, {

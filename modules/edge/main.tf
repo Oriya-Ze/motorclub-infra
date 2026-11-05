@@ -149,6 +149,12 @@ resource "aws_cloudfront_distribution" "frontend" {
     viewer_protocol_policy     = "redirect-to-https"
     compress                   = true
     response_headers_policy_id = aws_cloudfront_response_headers_policy.frontend_security.id
+    # Cache as long as each file's Cache-Control allows (set at upload in deploy.yml): hashed assets a year, the page
+    # and service worker revalidated every time. A file without the header is not cached. With the provider's
+    # default of 0 for all three, CloudFront ignored the header and went back to S3 on every request.
+    min_ttl     = 0
+    default_ttl = 0
+    max_ttl     = 31536000
 
     forwarded_values {
       query_string = false

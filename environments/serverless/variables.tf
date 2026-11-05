@@ -95,7 +95,7 @@ variable "allow_broad_media_cors" {
 
 variable "lambda_memory_size" {
   type    = number
-  default = 512
+  default = 1024
 }
 
 variable "lambda_timeout" {
