@@ -332,3 +332,27 @@ resource "aws_apigatewayv2_api_mapping" "api" {
   domain_name = aws_apigatewayv2_domain_name.api[0].id
   stage       = aws_apigatewayv2_stage.default.name
 }
+
+# Content bots (backend app/services/bots.py): every 30 minutes the function gets {"motorclub_task": "bot_tick"}.
+# app/handler.py turns it into an internal request; nothing is published while the bots are off in the admin
+# console, and the backend keeps to 08:00–23:00 Israel time.
+resource "aws_cloudwatch_event_rule" "bot_tick" {
+  name                = "${local.name_prefix}-bot-tick"
+  description         = "MotorClub content bots tick"
+  schedule_expression = "rate(30 minutes)"
+  tags                = var.tags
+}
+
+resource "aws_cloudwatch_event_target" "bot_tick" {
+  rule  = aws_cloudwatch_event_rule.bot_tick.name
+  arn   = aws_lambda_function.api.arn
+  input = jsonencode({ motorclub_task = "bot_tick" })
+}
+
+resource "aws_lambda_permission" "bot_tick" {
+  statement_id  = "AllowEventBridgeBotTick"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.api.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.bot_tick.arn
+}
