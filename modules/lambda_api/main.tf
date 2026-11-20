@@ -80,6 +80,9 @@ data "aws_iam_policy_document" "lambda_cognito" {
       "cognito-idp:AdminCreateUser",
       "cognito-idp:AdminSetUserPassword",
       "cognito-idp:AdminDeleteUser",
+      # Google sign-in: join a Google login to an existing password account, and find it when deleting an account.
+      "cognito-idp:AdminLinkProviderForUser",
+      "cognito-idp:ListUsers",
     ]
     resources = [var.cognito_user_pool_arn]
   }
