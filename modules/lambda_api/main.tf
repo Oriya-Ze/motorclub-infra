@@ -115,6 +115,7 @@ locals {
       MEDIA_DISTRIBUTION_ID           = var.media_distribution_id
       UPLOAD_DIR                      = "/tmp/uploads"
       RATE_LIMIT_TABLE                = aws_dynamodb_table.rate_limit.name
+      VEHICLE_DATA_KEY_SECRET_ARN     = aws_secretsmanager_secret.vehicle_data_key.arn
     },
     var.auth_provider == "cognito" ? merge({
       COGNITO_USER_POOL_ID  = var.cognito_user_pool_id
@@ -358,4 +359,56 @@ resource "aws_lambda_permission" "bot_tick" {
   function_name = aws_lambda_function.api.function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.bot_tick.arn
+}
+
+# Vehicle passport (backend app/services/vehicle_secrets.py): a random 32-byte key that encrypts stored licence
+# plates and signs reminder links. Terraform creates the secret only; its value is set once with the AWS CLI, so the
+# key never sits in Terraform state. Losing it only means owners re-enter their plate.
+resource "aws_secretsmanager_secret" "vehicle_data_key" {
+  name                    = "motorclub/prod/vehicle-data-key"
+  description             = "MotorClub vehicle passport: encrypts stored licence plates, signs reminder links"
+  recovery_window_in_days = 30
+  tags                    = var.tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+data "aws_iam_policy_document" "lambda_vehicle_data_key" {
+  statement {
+    sid       = "VehicleDataKeyRead"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.vehicle_data_key.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "lambda_vehicle_data_key" {
+  name   = "${local.name_prefix}-api-lambda-vehicle-data-key"
+  role   = aws_iam_role.lambda.id
+  policy = data.aws_iam_policy_document.lambda_vehicle_data_key.json
+}
+
+# Vehicle passport reminders (backend app/services/vehicle_care.py): every hour the function gets
+# {"motorclub_task": "vehicle_hourly"}. The backend works only 09:00–21:00 Israel time and never repeats a reminder.
+resource "aws_cloudwatch_event_rule" "vehicle_hourly" {
+  name                = "${local.name_prefix}-vehicle-hourly"
+  description         = "MotorClub vehicle passport: registry refresh and reminders"
+  schedule_expression = "rate(1 hour)"
+  tags                = var.tags
+}
+
+resource "aws_cloudwatch_event_target" "vehicle_hourly" {
+  rule  = aws_cloudwatch_event_rule.vehicle_hourly.name
+  arn   = aws_lambda_function.api.arn
+  input = jsonencode({ motorclub_task = "vehicle_hourly" })
+}
+
+resource "aws_lambda_permission" "vehicle_hourly" {
+  statement_id  = "AllowEventBridgeVehicleHourly"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.api.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.vehicle_hourly.arn
 }
