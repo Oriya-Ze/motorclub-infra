@@ -158,6 +158,20 @@ resource "aws_cognito_identity_provider" "google" {
     preferred_username = "email"
     username           = "sub"
   }
+
+  # Cognito fills in Google's own endpoints when the provider is created. They are not set here, so without this
+  # every plan offers to remove them, and Cognito puts them back at once. The client id, secret and scopes above
+  # stay managed by Terraform.
+  lifecycle {
+    ignore_changes = [
+      provider_details["attributes_url"],
+      provider_details["attributes_url_add_attributes"],
+      provider_details["authorize_url"],
+      provider_details["oidc_issuer"],
+      provider_details["token_request_method"],
+      provider_details["token_url"],
+    ]
+  }
 }
 
 resource "aws_cognito_user_pool_client" "api" {

@@ -412,3 +412,26 @@ resource "aws_lambda_permission" "vehicle_hourly" {
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.vehicle_hourly.arn
 }
+
+# Synced shops (backend app/services/product_feeds.py): every hour the function gets {"motorclub_task": "feed_sync"}.
+# The backend syncs only the shops an admin turned on, and one run at a time.
+resource "aws_cloudwatch_event_rule" "feed_sync" {
+  name                = "${local.name_prefix}-feed-sync"
+  description         = "MotorClub synced shops: copy products from the business's own website"
+  schedule_expression = "rate(1 hour)"
+  tags                = var.tags
+}
+
+resource "aws_cloudwatch_event_target" "feed_sync" {
+  rule  = aws_cloudwatch_event_rule.feed_sync.name
+  arn   = aws_lambda_function.api.arn
+  input = jsonencode({ motorclub_task = "feed_sync" })
+}
+
+resource "aws_lambda_permission" "feed_sync" {
+  statement_id  = "AllowEventBridgeFeedSync"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.api.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.feed_sync.arn
+}
