@@ -435,3 +435,26 @@ resource "aws_lambda_permission" "feed_sync" {
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.feed_sync.arn
 }
+
+# Uploads nobody published (backend app/services/unused_uploads.py): every hour the function gets
+# {"motorclub_task": "unused_uploads"} and deletes files that two days after their upload nothing uses and no draft holds.
+resource "aws_cloudwatch_event_rule" "unused_uploads" {
+  name                = "${local.name_prefix}-unused-uploads"
+  description         = "MotorClub uploads: delete files that were never published"
+  schedule_expression = "rate(1 hour)"
+  tags                = var.tags
+}
+
+resource "aws_cloudwatch_event_target" "unused_uploads" {
+  rule  = aws_cloudwatch_event_rule.unused_uploads.name
+  arn   = aws_lambda_function.api.arn
+  input = jsonencode({ motorclub_task = "unused_uploads" })
+}
+
+resource "aws_lambda_permission" "unused_uploads" {
+  statement_id  = "AllowEventBridgeUnusedUploads"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.api.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.unused_uploads.arn
+}
