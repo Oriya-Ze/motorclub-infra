@@ -271,11 +271,15 @@ resource "aws_apigatewayv2_api" "http" {
   protocol_type = "HTTP"
 
   cors_configuration {
-    allow_credentials = true
-    allow_headers     = ["*"]
-    allow_methods     = ["*"]
-    # API Gateway refuses capacitor://localhost, where the iPhone app runs, so only web addresses go here.
-    allow_origins = [for origin in split(",", var.backend_cors_origins) : trimspace(origin) if startswith(trimspace(origin), "https://")]
+    # Any address, because API Gateway refuses capacitor://localhost, where the iPhone app runs. The list that counts is
+    # BACKEND_CORS_ORIGINS: every preflight reaches the API too, which answers 400 to an address that is not on it, so
+    # another site can only read what a guest may. The API uses no cookies; "*" and credentials cannot go together.
+    allow_credentials = false
+    # Named, never beside "*": API Gateway then stops treating "*" as any header and refuses the site's own requests.
+    # A new request header in the frontend has to be added here first.
+    allow_headers = ["authorization", "content-type"]
+    allow_methods = ["*"]
+    allow_origins = ["*"]
     # Browsers cap this at two hours. Every API call carries a token, so without it each one waits on a preflight.
     max_age = 7200
   }
