@@ -31,3 +31,8 @@ import {
   to = aws_route53_record.resend_send_spf[0]
   id = "Z0692558J0GK8WBW8JWY_send.motorclub.co.il_TXT"
 }
+
+import {
+  to = aws_route53_record.root_txt[0]
+  id = "Z0692558J0GK8WBW8JWY_motorclub.co.il_TXT"
+}

@@ -31,6 +31,29 @@ variable "google_client_secret" {
   sensitive   = true
 }
 
+variable "apple_services_id" {
+  description = "Services ID for Sign in with Apple. Apple sign-in is on when all four apple_ values and Google are set."
+  type        = string
+  default     = ""
+}
+
+variable "apple_team_id" {
+  type    = string
+  default = ""
+}
+
+variable "apple_key_id" {
+  type    = string
+  default = ""
+}
+
+variable "apple_private_key" {
+  description = "Contents of the .p8 key for Sign in with Apple"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "oauth_callback_urls" {
   description = "App OAuth callback URLs registered on the Cognito app client"
   type        = list(string)

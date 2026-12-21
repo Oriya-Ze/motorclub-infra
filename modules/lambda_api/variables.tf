@@ -139,6 +139,12 @@ variable "app_url" {
   default = ""
 }
 
+variable "apple_sign_in_enabled" {
+  description = "Shows the Apple button on the sign-in page"
+  type        = bool
+  default     = false
+}
+
 variable "turnstile_site_key" {
   description = "Cloudflare Turnstile site key (public). Leave empty to disable CAPTCHA."
   type        = string

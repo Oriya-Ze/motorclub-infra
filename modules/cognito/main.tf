@@ -1,6 +1,14 @@
 locals {
   name_prefix         = "${var.project_name}-${var.environment}"
   enable_google_oauth = var.google_client_id != "" && var.google_client_secret != ""
+  enable_apple_oauth = alltrue([
+    local.enable_google_oauth, var.apple_services_id != "", var.apple_team_id != "", var.apple_key_id != "", var.apple_private_key != ""
+  ])
+  oauth_providers = concat(
+    ["COGNITO"],
+    local.enable_google_oauth ? ["Google"] : [],
+    local.enable_apple_oauth ? ["SignInWithApple"] : [],
+  )
   oauth_callback_urls = distinct(concat(var.oauth_callback_urls, var.extra_oauth_callback_urls))
   oauth_logout_urls   = distinct(concat(var.oauth_logout_urls, var.extra_oauth_logout_urls))
   common_tags = merge(var.tags, {
@@ -174,6 +182,44 @@ resource "aws_cognito_identity_provider" "google" {
   }
 }
 
+# Apple gives the name only on a person's very first sign-in, and the site asks for it when it is missing.
+resource "aws_cognito_identity_provider" "apple" {
+  count = nonsensitive(local.enable_apple_oauth) ? 1 : 0
+
+  user_pool_id  = aws_cognito_user_pool.main.id
+  provider_name = "SignInWithApple"
+  provider_type = "SignInWithApple"
+
+  provider_details = {
+    authorize_scopes = "email name"
+    client_id        = var.apple_services_id
+    team_id          = var.apple_team_id
+    key_id           = var.apple_key_id
+    private_key      = var.apple_private_key
+  }
+
+  attribute_mapping = {
+    email          = "email"
+    email_verified = "email_verified"
+    name           = "name"
+    username       = "sub"
+  }
+
+  # Cognito fills in Apple's own endpoints, as it does for Google above. It also never returns the private key, so
+  # every plan would offer to add it again. To change anything in this resource (a new key, scopes, mapping), take
+  # private_key out of this list for that apply: otherwise the update is sent to Cognito without a key.
+  lifecycle {
+    ignore_changes = [
+      provider_details["private_key"],
+      provider_details["attributes_url_add_attributes"],
+      provider_details["authorize_url"],
+      provider_details["oidc_issuer"],
+      provider_details["token_request_method"],
+      provider_details["token_url"],
+    ]
+  }
+}
+
 resource "aws_cognito_user_pool_client" "api" {
   name         = "${local.name_prefix}-api-client"
   user_pool_id = aws_cognito_user_pool.main.id
@@ -186,7 +232,7 @@ resource "aws_cognito_user_pool_client" "api" {
   ]
 
   prevent_user_existence_errors = "ENABLED"
-  supported_identity_providers  = local.enable_google_oauth ? ["COGNITO", "Google"] : ["COGNITO"]
+  supported_identity_providers  = local.oauth_providers
 
   callback_urls = local.enable_google_oauth ? local.oauth_callback_urls : null
   logout_urls   = local.enable_google_oauth ? local.oauth_logout_urls : null
@@ -207,5 +253,5 @@ resource "aws_cognito_user_pool_client" "api" {
     "preferred_username",
   ]
 
-  depends_on = [aws_cognito_identity_provider.google]
+  depends_on = [aws_cognito_identity_provider.google, aws_cognito_identity_provider.apple]
 }

@@ -193,6 +193,10 @@ module "cognito" {
   cognito_domain_prefix = var.cognito_domain_prefix
   google_client_id      = var.google_oauth_client_id
   google_client_secret  = var.google_oauth_client_secret
+  apple_services_id     = var.apple_services_id
+  apple_team_id         = var.apple_team_id
+  apple_key_id          = var.apple_key_id
+  apple_private_key     = var.apple_private_key_file != "" ? file(var.apple_private_key_file) : ""
   extra_oauth_callback_urls = var.enable_custom_domains ? [
     for domain in var.frontend_custom_domains : "https://${domain}/auth/callback"
   ] : ["${module.edge.frontend_url}/auth/callback"]
@@ -224,6 +228,7 @@ module "lambda_api" {
   cognito_client_id        = module.cognito.client_id
   cognito_client_secret    = module.cognito.client_secret
   cognito_domain           = module.cognito.cognito_domain
+  apple_sign_in_enabled    = module.cognito.apple_oauth_enabled
   backend_cors_origins     = local.frontend_cors_origins != null ? local.frontend_cors_origins : module.edge.frontend_url
   media_bucket_name        = module.storage.media_bucket_name
   media_base_url           = module.edge.media_url

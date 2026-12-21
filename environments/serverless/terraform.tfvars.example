@@ -21,6 +21,12 @@ allow_broad_media_cors = true
 # cognito_domain_prefix = "motorclub-serverless"
 # google_oauth_client_id     = "REPLACE.apps.googleusercontent.com"
 # google_oauth_client_secret = "REPLACE"
+#
+# Sign in with Apple: Services ID with the same return URL as Google, and a .p8 key kept outside git.
+# apple_services_id      = "REPLACE"
+# apple_team_id          = "REPLACE"
+# apple_key_id           = "REPLACE"
+# apple_private_key_file = "/path/outside/git/AuthKey_REPLACE.p8"
 
 # Cloudflare Turnstile CAPTCHA (free) — https://dash.cloudflare.com/?to=/:account/turnstile
 # turnstile_site_key   = "REPLACE"
@@ -28,3 +34,6 @@ allow_broad_media_cors = true
 #
 # In Google Cloud Console, add this Authorized redirect URI:
 # https://motorclub-serverless.auth.eu-central-1.amazoncognito.com/oauth2/idpresponse
+
+# The TXT value Google gave for verifying the domain (required)
+google_site_verification = "google-site-verification=REPLACE"

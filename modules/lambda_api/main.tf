@@ -122,7 +122,9 @@ locals {
       COGNITO_CLIENT_ID     = var.cognito_client_id
       COGNITO_CLIENT_SECRET = var.cognito_client_secret
       COGNITO_DOMAIN        = var.cognito_domain != null ? var.cognito_domain : ""
-      }, var.resend_secret_arn != "" ? {
+      }, var.apple_sign_in_enabled ? {
+      APPLE_SIGN_IN_ENABLED = "true"
+      } : {}, var.resend_secret_arn != "" ? {
       RESEND_SECRET_ARN = var.resend_secret_arn
       RESEND_FROM_EMAIL = var.resend_from_email
       RESEND_FROM_NAME  = var.resend_from_name

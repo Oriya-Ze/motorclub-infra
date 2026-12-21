@@ -24,6 +24,10 @@ output "google_oauth_enabled" {
   value = local.enable_google_oauth
 }
 
+output "apple_oauth_enabled" {
+  value = nonsensitive(local.enable_apple_oauth)
+}
+
 output "ses_email_enabled" {
   value = var.enable_ses_email
 }

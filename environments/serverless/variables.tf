@@ -123,6 +123,33 @@ variable "google_oauth_client_secret" {
   sensitive   = true
 }
 
+variable "google_site_verification" {
+  description = "The domain's google-site-verification=... TXT value. No default, so a missing value stops the plan instead of removing the record."
+  type        = string
+}
+
+variable "apple_services_id" {
+  description = "Apple Services ID for Sign in with Apple. Leave the apple_ values empty to turn it off."
+  type        = string
+  default     = ""
+}
+
+variable "apple_team_id" {
+  type    = string
+  default = ""
+}
+
+variable "apple_key_id" {
+  type    = string
+  default = ""
+}
+
+variable "apple_private_key_file" {
+  description = "Path of the .p8 key on this machine, outside git"
+  type        = string
+  default     = ""
+}
+
 variable "turnstile_site_key" {
   description = "Cloudflare Turnstile site key for auth CAPTCHA (free tier). Leave empty to disable."
   type        = string
