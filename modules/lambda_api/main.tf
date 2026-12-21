@@ -274,7 +274,8 @@ resource "aws_apigatewayv2_api" "http" {
     allow_credentials = true
     allow_headers     = ["*"]
     allow_methods     = ["*"]
-    allow_origins     = [for origin in split(",", var.backend_cors_origins) : trimspace(origin) if trimspace(origin) != ""]
+    # API Gateway refuses capacitor://localhost, where the iPhone app runs, so only web addresses go here.
+    allow_origins = [for origin in split(",", var.backend_cors_origins) : trimspace(origin) if startswith(trimspace(origin), "https://")]
     # Browsers cap this at two hours. Every API call carries a token, so without it each one waits on a preflight.
     max_age = 7200
   }

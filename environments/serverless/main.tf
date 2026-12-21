@@ -1,13 +1,14 @@
 locals {
   route53_zone_id = var.create_route53_zone ? aws_route53_zone.main[0].zone_id : var.route53_hosted_zone_id
 
-  frontend_cors_origins = var.enable_custom_domains ? join(",", [
-    for domain in var.frontend_custom_domains : "https://${domain}"
-  ]) : null
+  # The iPhone app runs the bundled frontend from this address, the same on every device.
+  app_origin = "capacitor://localhost"
 
-  media_cors_origins = var.enable_custom_domains ? [
-    for domain in var.frontend_custom_domains : "https://${domain}"
-  ] : (var.allow_broad_media_cors ? ["*"] : [])
+  site_origins = [for domain in var.frontend_custom_domains : "https://${domain}"]
+
+  frontend_cors_origins = var.enable_custom_domains ? join(",", concat(local.site_origins, [local.app_origin])) : null
+
+  media_cors_origins = var.enable_custom_domains ? concat(local.site_origins, [local.app_origin]) : (var.allow_broad_media_cors ? ["*"] : [])
 }
 
 resource "aws_route53_zone" "main" {
