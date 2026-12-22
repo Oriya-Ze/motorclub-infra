@@ -11,7 +11,9 @@ function handler(event) {
     uri === "/sw.js" ||
     uri === "/sw-redirect.js" ||
     uri === "/registerSW.js" ||
-    uri.indexOf("/workbox-") === 0
+    uri.indexOf("/workbox-") === 0 ||
+    // Apple reads which links open the iPhone app from each domain itself, and does not follow redirects.
+    uri === "/.well-known/apple-app-site-association"
   ) {
     return request;
   }
