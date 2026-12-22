@@ -116,6 +116,7 @@ locals {
       UPLOAD_DIR                      = "/tmp/uploads"
       RATE_LIMIT_TABLE                = aws_dynamodb_table.rate_limit.name
       VEHICLE_DATA_KEY_SECRET_ARN     = aws_secretsmanager_secret.vehicle_data_key.arn
+      APNS_SECRET_ARN                 = aws_secretsmanager_secret.apns.arn
     },
     var.auth_provider == "cognito" ? merge({
       COGNITO_USER_POOL_ID  = var.cognito_user_pool_id
@@ -395,6 +396,44 @@ resource "aws_iam_role_policy" "lambda_vehicle_data_key" {
   name   = "${local.name_prefix}-api-lambda-vehicle-data-key"
   role   = aws_iam_role.lambda.id
   policy = data.aws_iam_policy_document.lambda_vehicle_data_key.json
+}
+
+# Pushes to the iPhone app (backend app/services/push.py), sent straight to Apple. The secret holds the APNs key as
+# JSON {"key_id", "team_id", "private_key"}; like the vehicle key, its value is set once with the AWS CLI and never
+# sits in Terraform state. Without a value nothing is sent.
+resource "aws_secretsmanager_secret" "apns" {
+  name                    = "motorclub/prod/apns"
+  description             = "MotorClub iPhone app: the Apple Push Notification service key"
+  recovery_window_in_days = 30
+  tags                    = var.tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# A request that created notifications hands their ids to an asynchronous run of this same function, so sending
+# them never slows the request down.
+data "aws_iam_policy_document" "lambda_push" {
+  statement {
+    sid       = "ApnsKeyRead"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.apns.arn]
+  }
+
+  statement {
+    sid       = "PushInvokeSelf"
+    effect    = "Allow"
+    actions   = ["lambda:InvokeFunction"]
+    resources = [aws_lambda_function.api.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "lambda_push" {
+  name   = "${local.name_prefix}-api-lambda-push"
+  role   = aws_iam_role.lambda.id
+  policy = data.aws_iam_policy_document.lambda_push.json
 }
 
 # Vehicle passport reminders (backend app/services/vehicle_care.py): every hour the function gets
